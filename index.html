@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arduino Christmas</title>
+    <script>
+      // Light is the default; only a saved choice switches to dark before paint.
+      try {
+        if (localStorage.getItem('themeMode') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {
+        // Storage can be unavailable, the app then simply stays light.
+      }
+    </script>
+  </head>
+  <body class="min-h-screen bg-background text-foreground">
+    <canvas
+      id="snow"
+      class="pointer-events-none fixed inset-0 z-0"
+      aria-hidden="true"
+    ></canvas>
+
+    <main
+      class="relative z-10 mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 pt-10 pb-32"
+    >
+      <header class="flex flex-wrap items-end justify-between gap-3">
+        <h1 class="text-2xl font-semibold tracking-tight">Arduino Christmas</h1>
+        <div class="flex items-center gap-2">
+          <span class="badge" data-variant="secondary">Basecoat · Luma</span>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="btn"
+            data-variant="outline"
+            data-size="sm"
+            aria-pressed="false"
+            aria-label="Zum dunklen Theme wechseln"
+          >
+            <svg
+              id="theme-icon-moon"
+              data-icon="inline-start"
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg
+              id="theme-icon-sun"
+              data-icon="inline-start"
+              aria-hidden="true"
+              hidden
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <span id="theme-label">Dunkles Theme</span>
+          </button>
+        </div>
+      </header>
+
+      <section data-page="vorlagen">
+        <div id="song-grid" class="grid gap-4 sm:grid-cols-2"></div>
+
+        <button
+          id="test-sketch-button"
+          type="button"
+          class="btn mt-3 self-start text-xs"
+          data-variant="link"
+          data-size="xs"
+        >
+          Kopiere Test Skript
+        </button>
+      </section>
+
+      <section data-page="studio" hidden class="flex flex-col gap-4">
+        <div class="grid gap-1">
+          <h2 class="text-lg font-medium tracking-tight">Studio</h2>
+          <p class="text-sm text-muted-foreground">
+            Klick in das Raster: je höher das Kästchen, desto höher der Ton.
+            Leere Kästchen dazwischen werden zur Pause.
+          </p>
+        </div>
+
+        <div
+          id="beat-grid"
+          class="overflow-x-auto pb-1"
+          role="group"
+          aria-label="Beat-Raster"
+        ></div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="beat-play" type="button" class="btn" data-size="sm">
+            Play
+          </button>
+          <button
+            id="beat-copy"
+            type="button"
+            class="btn"
+            data-variant="outline"
+            data-size="sm"
+          >
+            Skript kopieren
+          </button>
+        </div>
+      </section>
+
+      <section data-page="doku" hidden class="flex flex-col gap-8">
+        <div class="grid gap-1">
+          <h2 class="text-lg font-medium tracking-tight">Doku</h2>
+          <p class="text-sm text-muted-foreground">
+            Was gerade angezeigt wird – und wie die App gebaut ist.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h3 class="text-base font-medium">Melodien</h3>
+          <p class="text-sm text-muted-foreground">
+            Prüfen, was hinterlegt ist, und ein- oder ausblenden. Änderungen
+            gelten sofort auf der Startseite und bleiben gespeichert.
+          </p>
+          <div id="doc-melodies" class="flex flex-col"></div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h3 class="text-base font-medium">Lied hinzufügen</h3>
+          <p class="text-sm text-muted-foreground">
+            Titel eingeben, Sketch einfügen (leer = Test-Skript). Das Cover wird
+            zufällig aus den mitgelieferten Weihnachtsbildern gewählt, die Karte
+            erscheint sofort auf der Startseite.
+          </p>
+          <label class="label" for="new-song-title">Titel</label>
+          <input
+            id="new-song-title"
+            class="input"
+            type="text"
+            placeholder="z. B. Stille Nacht"
+          />
+          <label class="label" for="new-song-sketch"
+            >Arduino-Sketch (optional)</label
+          >
+          <textarea
+            id="new-song-sketch"
+            class="doc-textarea"
+            rows="8"
+            spellcheck="false"
+            placeholder="int Taster = 6;&#10;…"
+          ></textarea>
+          <div>
+            <button id="new-song-add" type="button" class="btn" data-size="sm">
+              Lied hinzufügen
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h3 class="text-base font-medium">Editor-Vorlage</h3>
+          <p class="text-sm text-muted-foreground">
+            So schreibt der Editor im Studio deinen Beat als Arduino-Sketch –
+            hier als Beispiel mit drei Tönen, aufgebaut wie dein Test-Skript.
+          </p>
+          <pre id="doc-template" class="doc-code"></pre>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <h3 class="text-base font-medium">Technik</h3>
+          <p class="text-sm text-muted-foreground">
+            Womit die App gebaut wurde, ohne Code-Details.
+          </p>
+          <div class="grid gap-4 text-sm">
+            <div>
+              <h3 class="font-medium">Electron</h3>
+              <p class="text-muted-foreground">
+                Der Rahmen der Desktop-App: Electron zeigt eine Webseite in
+                einem eigenen Fenster und gibt ihr Zugriff auf Systemfunktionen
+                – hier die Zwischenablage. Der Fenstertitel und der App-Name
+                sind „Arduino Christmas“.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Electron Forge</h3>
+              <p class="text-muted-foreground">
+                Der Werkzeugkasten drumherum. Er startet die App im
+                Entwicklungsmodus und packt später Installationsdateien für
+                Windows, macOS und Linux.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Vite</h3>
+              <p class="text-muted-foreground">
+                Der Entwicklungsserver: Änderungen an HTML, CSS und JavaScript
+                sind sofort im Fenster zu sehen, ohne Neustart. Beim Bauen
+                bündelt Vite alles zu wenigen Dateien, die im fertigen Programm
+                stecken.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">HTML, CSS und JavaScript</h3>
+              <p class="text-muted-foreground">
+                Die Oberfläche ist normales HTML, gestaltet mit CSS und
+                gesteuert mit etwas JavaScript – ohne Framework wie React oder
+                Vue. Die drei Seiten sind Abschnitte in einer Datei, die per
+                Navigation ein- und ausgeblendet werden.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Tailwind und Basecoat (Luma)</h3>
+              <p class="text-muted-foreground">
+                Tailwind liefert die kleinen Layout-Klassen im HTML. Basecoat im
+                Theme „Luma“ bringt fertige Bausteine mit: Buttons, Karten,
+                Badges und die Toasts unten. Helles und dunkles Design laufen
+                über gemeinsame Farbvariablen.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Web Audio und Canvas</h3>
+              <p class="text-muted-foreground">
+                Töne entstehen direkt im Browser per Web Audio – als
+                Rechteckwelle, so wie ein Arduino-Buzzer mit <code>tone()</code>
+                klingt. Der Schnee im Hintergrund ist eine Zeichenfläche, auf
+                der pro Bild neue Flocken fallen.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <h3 class="text-base font-medium">Aufbau</h3>
+          <p class="text-sm text-muted-foreground">
+            Welcher Teil der App was macht.
+          </p>
+          <div class="grid gap-4 text-sm">
+            <div>
+              <h3 class="font-medium">Hauptprozess</h3>
+              <p class="text-muted-foreground">
+                Er öffnet das Fenster, setzt den App-Namen und nimmt den Auftrag
+                „schreib das in die Zwischenablage“ entgegen.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Brücke (Preload)</h3>
+              <p class="text-muted-foreground">
+                Eine schmale Verbindung zwischen Fenster und Hauptprozess. Die
+                Oberfläche darf nur diese eine Sache auslösen und bekommt keinen
+                vollen Systemzugriff.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Oberfläche</h3>
+              <p class="text-muted-foreground">
+                Startseite mit Lied-Karten, das Studio mit dem Editor und diese
+                Doku. Dazu kommen Navigation, Theme-Umschalter und Toasts.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Daten und Sichtbarkeit</h3>
+              <p class="text-muted-foreground">
+                Die Lieder liegen als Liste mit Titel, Cover, Sketch und
+                Sichtbarkeit an einer Stelle. Was angezeigt wird, merkt sich die
+                App im lokalen Speicher – deshalb bleibt es nach einem Neustart
+                so.
+              </p>
+            </div>
+            <div>
+              <h3 class="font-medium">Editor und Vorhör-Player</h3>
+              <p class="text-muted-foreground">
+                Der Editor macht aus angeklickten Kästchen einen Arduino-Sketch.
+                Der Player liest die Noten aus einem Sketch und spielt sie vor –
+                deshalb passen Play und Kopieren immer zusammen.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav
+      class="fixed inset-x-0 bottom-6 z-20 flex justify-center px-4"
+      aria-label="Hauptnavigation"
+    >
+      <div
+        class="flex items-center gap-1 rounded-full border bg-card p-1.5 shadow-lg"
+      >
+        <button
+          type="button"
+          class="btn"
+          data-variant="secondary"
+          data-size="sm"
+          data-nav="vorlagen"
+          aria-current="page"
+        >
+          Vorlagen
+        </button>
+        <button
+          type="button"
+          class="btn"
+          data-variant="ghost"
+          data-size="sm"
+          data-nav="studio"
+        >
+          Studio
+        </button>
+        <button
+          type="button"
+          class="btn"
+          data-variant="ghost"
+          data-size="sm"
+          data-nav="doku"
+        >
+          Doku
+        </button>
+      </div>
+    </nav>
+
+    <ol id="toaster" class="toaster"></ol>
+
+    <script type="module" src="/src/renderer.js"></script>
+  </body>
+</html>
